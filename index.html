@@ -902,7 +902,7 @@ function toLuc(t){toId=t.id;toName.textContent=(t.name||"-")+(t.cid?" · ID "+t.
  toAreaL.hidden=!S.villages.length;toNewL.hidden=!!S.villages.length;toDlg.showModal()}
 const toCard=card;card=function(t){const c=toCard(t);if(t.type==="Today Disbursement"){const m=el("div",null,"move one");m.append(btn("📋 Send to LUC",()=>toLuc(t)));c.querySelector(".acts").before(m)}return c};
 // Feedback / suggestion button on the home screen (opens the Google Form)
-const fb=el("a");fb.id="fb";fb.append(el("span","Feedback"),el("b","💡"));fb.href="https://docs.google.com/forms/d/e/1FAIpQLSeZwoBtHDGjpJZXDIuNzX2k_FPe_OEcGyZK8jQ08ZRteijp6A/viewform";fb.target="_blank";fb.rel="noopener";fb.title="Feedback / Suggestion";fb.setAttribute("aria-label","Feedback or suggestion");
+const fb=el("a");fb.id="fb";fb.append(el("span","Feedback"),el("b","💡"));fb.href="https://docs.google.com/forms/d/e/1FAIpQLSeZwoBtHDGjpJZXDIuNzX2k_FPe_OEcGyZK8jQ08ZRteijp6A/viewform?usp=preview";fb.target="_blank";fb.rel="noopener";fb.title="Feedback / Suggestion";fb.setAttribute("aria-label","Feedback or suggestion");
 document.body.append(fb);
 const fbRender=render;render=function(){fbRender();fb.hidden=tab!=="today";document.body.classList.toggle("fbOn",tab==="today")};
 connect();
