@@ -1,6 +1,36 @@
-const C="field-planner-v1",A=["./","index.html","manifest.json","icon-192.png","icon-512.png"];
-self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(A)));self.skipWaiting()});
-self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));
-// Pehle internet se naya version, offline ho to saved copy
-self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET"||!r.url.startsWith(self.registration.scope))return;
-e.respondWith(fetch(r).then(n=>{if(n.ok){const x=n.clone();caches.open(C).then(c=>c.put(r,x))}return n}).catch(()=>caches.match(r,{ignoreSearch:true})))});
+// Opens from the internet; if that is slow or fails, opens the copy saved on the phone.
+const CACHE = "smart-field-v2";
+const FILES = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
+const WAIT = 3000; // milliseconds to wait for the internet
+
+self.addEventListener("install", e => {
+  e.waitUntil(caches.open(CACHE)
+    .then(c => c.addAll(FILES.map(f => new Request(f, {cache: "reload"}))))
+    .then(() => self.skipWaiting()));
+});
+
+self.addEventListener("activate", e => {
+  e.waitUntil(caches.keys()
+    .then(keys => Promise.all(keys.filter(k => k.startsWith("smart-field-") && k !== CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+
+self.addEventListener("fetch", e => {
+  const req = e.request;
+  if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
+  const cache = caches.open(CACHE);
+  const net = fetch(req).then(async res => {
+    if (res.ok) await (await cache).put(req, res.clone());
+    return res;
+  });
+  e.waitUntil(net.catch(() => {}));
+  e.respondWith(cache.then(async c => {
+    const saved = await c.match(req, {ignoreSearch: true}) ||
+      (req.mode === "navigate" ? await c.match("index.html") : undefined);
+    if (!saved) return net;
+    return Promise.race([
+      net.then(res => res.ok ? res : saved).catch(() => saved),
+      new Promise(done => setTimeout(() => done(saved), WAIT))
+    ]);
+  }));
+});

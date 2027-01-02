@@ -243,6 +243,7 @@ body>#printArea{display:block!important;font-size:11px}#printArea h1{font-size:1
 #fb span{font-size:12px;font-weight:800;line-height:1.3;padding:1px 9px;border-radius:99px;background:#b45309;color:#fff}
 #fb b{width:52px;height:52px;border-radius:50%;background:#f59e0b;display:grid;place-items:center;font-size:27px;box-shadow:0 6px 18px #0005}
 #fb[hidden],body.adding #fb{display:none}
+.task .acts.four{gap:5px}.task .acts.four button{min-width:0;font-size:12px;line-height:1.25;padding:7px 2px}
 </style>
 </head>
 <body>
@@ -902,9 +903,16 @@ function toLuc(t){toId=t.id;toName.textContent=(t.name||"-")+(t.cid?" · ID "+t.
  toAreaL.hidden=!S.villages.length;toNewL.hidden=!!S.villages.length;toDlg.showModal()}
 const toCard=card;card=function(t){const c=toCard(t);if(t.type==="Today Disbursement"){const m=el("div",null,"move one");m.append(btn("📋 Send to LUC",()=>toLuc(t)));c.querySelector(".acts").before(m)}return c};
 // Feedback / suggestion button on the home screen (opens the Google Form)
-const fb=el("a");fb.id="fb";fb.append(el("span","Feedback"),el("b","💡"));fb.href="https://docs.google.com/forms/d/e/1FAIpQLSeZwoBtHDGjpJZXDIuNzX2k_FPe_OEcGyZK8jQ08ZRteijp6A/viewform?usp=preview";fb.target="_blank";fb.rel="noopener";fb.title="Feedback / Suggestion";fb.setAttribute("aria-label","Feedback or suggestion");
+const fb=el("a");fb.id="fb";fb.append(el("span","Feedback"),el("b","💡"));fb.href="https://docs.google.com/forms/d/e/1FAIpQLSeZwoBtHDGjpJZXDIuNzX2k_FPe_OEcGyZK8jQ08ZRteijp6A/viewform";fb.target="_blank";fb.rel="noopener";fb.title="Feedback / Suggestion";fb.setAttribute("aria-label","Feedback or suggestion");
 document.body.append(fb);
 const fbRender=render;render=function(){fbRender();fb.hidden=tab!=="today";document.body.classList.toggle("fbOn",tab==="today")};
+// Change the Field Area of a saved LUC / Animal Tag client
+function changeArea(t){const d=$("areaPick");
+ d.replaceChildren(el("b","🏘️ Select Field Area"),...S.villages.map(n=>btn("Field Area "+n,()=>{d.close();if(n===t.village)return;t.village=n;if(t.from)t.from=n;store();render();say("Field Area changed to "+n+".")},t.village===n?"on":"")),btn("Cancel",()=>d.close()));
+ d.showModal()}
+const areaCard=card;card=function(t){const c=areaCard(t);if(dated(t.type)){const a=c.querySelector(".acts");[...a.children].find(b=>b.textContent.includes("Tomorrow"))?.remove();a.lastElementChild.before(btn("🏘️ Change Area",()=>changeArea(t)))}return c};
+// the same option on the edit screen
+const areaLine=areas;areas=function(){areaLine();if(editing&&!$("chosen").hidden)$("chosen").append(btn("🔄 Change Field Area",()=>askArea(),"wide"))};
 connect();
 window.claude?.hot?.snapshot(()=>({tab,editing,f:F.map(i=>$(i).value)}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
