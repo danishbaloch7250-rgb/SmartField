@@ -244,6 +244,23 @@ body>#printArea{display:block!important;font-size:11px}#printArea h1{font-size:1
 #fb b{width:52px;height:52px;border-radius:50%;background:#f59e0b;display:grid;place-items:center;font-size:27px;box-shadow:0 6px 18px #0005}
 #fb[hidden],body.adding #fb{display:none}
 .task .acts.four{gap:5px}.task .acts.four button{min-width:0;font-size:12px;line-height:1.25;padding:7px 2px}
+main{padding-top:6px}#view>h2:first-child{margin:6px 0 6px}
+#view>.hero.tap{cursor:default;border:1px solid var(--line);transform:none!important;gap:10px;padding:10px;margin:0 0 8px;border-radius:20px}
+.hero.tap .ring{width:82px;height:82px}.hero.tap .ring span{width:64px;height:64px;font-size:18px}
+.hboxes{flex:1;min-width:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-self:stretch}
+.hbox{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;text-align:center;padding:8px 4px;border-radius:14px;border:1px solid color-mix(in srgb,var(--k) 35%,var(--card));background:color-mix(in srgb,var(--k) 9%,var(--card));box-shadow:0 3px 10px #0000000f}
+.hbox.wait{--k:#2563eb}.hbox.fin{--k:#16a34a;margin:0}
+.hbox b{font-size:22px;line-height:1.1;color:var(--k);white-space:nowrap}.hbox span{font-size:11px;font-weight:700;line-height:1.2;color:var(--ink)}
+.hbox small{font-size:11px;font-weight:700;color:var(--k)}.hbox:active{transform:scale(.96)}
+/* ring and both buttons joined in one slim card, three equal parts */
+#view>.hero.tap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:0;overflow:hidden;border-radius:16px;align-items:stretch}
+.hero.tap .ring{width:58px;height:58px;place-self:center;margin:7px 0}.hero.tap .ring span{width:46px;height:46px;font-size:14px}
+.hero.tap .hboxes{grid-column:span 2;gap:0}
+.hero.tap .hbox{border:0;border-left:1px solid var(--line);border-radius:0;box-shadow:none;gap:1px;padding:6px 3px}
+.hero.tap .hbox b{font-size:17px}.hero.tap .hbox span,.hero.tap .hbox small{font-size:10px;line-height:1.2}
+/* percentage sits in the middle */
+.hero.tap .hboxes{display:contents}.hero.tap .hbox.wait{order:1;border:0}.hero.tap .ring{order:2}.hero.tap .hbox.fin{order:3}
+#view>.hero.tap+.wide{margin-top:0;padding:10px}
 </style>
 </head>
 <body>
@@ -366,7 +383,7 @@ function card(t){
  x.type="checkbox";x.checked=!!t.done;x.setAttribute("aria-label","Done");
  x.onchange=()=>{const v=$("view"),y=scrollY,i=[...v.querySelectorAll(".task")].indexOf(c),top=c.getBoundingClientRect().top;v.style.minHeight=v.offsetHeight+"px";t.done=x.checked?iso():"";store();render();const all=v.querySelectorAll(".task"),next=all[Math.min(i,all.length-1)];scrollTo(0,y);if(next&&i<all.length)scrollBy(0,next.getBoundingClientRect().top-top)};
  const nm=el("b",t.name||t.type);if(t.cid)nm.append(el("span","ID "+t.cid,"cid"));
- who.append(nm,el("small",(t.type==="Animal Tags"&&!t.done?"Animal Tag · "+leftText(left(t)):t.type)+(tab==="today"||tab==="bm"||tab==="done"&&t.village?" · Field Area "+t.village:"")));
+ who.append(nm,el("small",(t.type==="Animal Tags"&&!t.done?"Animal Tag · "+leftText(left(t)):t.type)+(tab==="today"||tab==="bm"||(tab==="done"||tab==="pend")&&t.village?" · Field Area "+t.village:"")));
  const tickBox=el("span",null,"tickbox");tickBox.append(x,el("small","Completed"));
  head.append(el("span",LOOK[t.type][0],"ava"),who,tickBox);
  const pills=el("div",null,"pills");
@@ -398,7 +415,7 @@ function render(){
  S.tasks.forEach(t=>{t.type=OLD[t.type]||t.type;if(!LOOK[t.type])t.type="Other";if(NOAREA.includes(t.type))t.village="";
   else if(t.type!=="BM Screening"&&!S.villages.includes(t.village)){S.villages.push(t.village);vill()}});
  $("today").textContent=new Date().toDateString().slice(0,3)+", "+dmy(iso());
- if(!["today","done","bm","villages","backup","profile",...S.villages,...TYPES.map(k=>"cat:"+k)].includes(tab))tab="today";
+ if(!["today","done","pend","bm","villages","backup","profile",...S.villages,...TYPES.map(k=>"cat:"+k)].includes(tab))tab="today";
  const list=S.tasks.filter(t=>tab==="today"||inBox(t,tab)).sort((a,b)=>a.date.localeCompare(b.date)||TYPES.indexOf(a.type)-TYPES.indexOf(b.type));
  $("big").hidden=!(tab==="today"||tab.startsWith("cat:")||S.villages.includes(tab));
  const v=$("view");v.replaceChildren();
@@ -416,6 +433,12 @@ function render(){
   if(!open.length)return v.append(el("div","No pending "+k+".","card mut"));
   return v.append(...open.map(card));
  }
+ if(tab==="pend"){
+  const wait=S.tasks.filter(t=>!t.done&&t.date<=iso()).sort((a,b)=>a.date.localeCompare(b.date));
+  v.append(el("h2","⏳ Pending Activities ("+wait.length+")"));
+  if(!wait.length)return v.append(el("div","No pending activities today.","card mut"));
+  return v.append(...wait.map(card));
+ }
  if(tab==="done"){
   const fin=S.tasks.filter(t=>t.done===iso());
   v.append(el("h2","✅ Completed Activities ("+fin.length+")"));
@@ -428,7 +451,8 @@ function render(){
  ring.style.background="conic-gradient(var(--acc) "+pct+"%,var(--line) 0)";ring.append(el("span",pct+"%"));
  if(tab!=="today"){hero.classList.add("banner");hero.style.setProperty("--c",tab==="bm"?LOOK["BM Screening"][1]:HUES[S.villages.indexOf(tab)%6]);info.append(el("div",tab==="bm"?"📝":"🏘️","big"))}
  info.append(el("b",done+" / "+total+" Activities Completed"),el("div",total-done+(total-done===1?" Activity":" Activities")+" Pending","mut"));hero.append(ring,info);v.append(hero);
- if(tab==="today"){info.append(el("div","✅ Completed Activities: "+done+" ›","fin"));hero.classList.add("tap");hero.tabIndex=0;hero.setAttribute("role","button");hero.onclick=()=>go("done");hero.onkeydown=e=>{if(e.key==="Enter")go("done")}}
+ if(tab==="today"){hero.classList.add("tap");const box=(num,label,sub,to,cls)=>{const x=btn("",()=>go(to),"hbox "+cls);x.append(el("b",num),el("span",label),el("small",sub));return x};
+  info.className="hboxes";info.replaceChildren(box(done+" / "+total,"Activities Completed",(total-done)+" Pending ›","pend","wait"),box(String(done),"✅ Completed","View ›","done","fin"))}
  if(tab==="today"){
   const st=el("div",null,"stats");
   TYPES.forEach(k=>{const c=btn("",()=>go("cat:"+k),"stat");c.style.setProperty("--c",LOOK[k][1]);c.append(el("i",LOOK[k][0]),el("b",list.filter(t=>t.type===k&&!t.done).length),k);st.append(c)});
@@ -459,7 +483,7 @@ function render(){
 }
 let vdel="",vdraft="",wipe=false,restore=null,draft=null;
 function addArea(raw){const n=raw.trim();
- if(!n||["today","tags","done","bm","villages","backup","profile"].includes(n)||n.startsWith("cat:")){say("Write an area number.");return ""}
+ if(!n||["today","tags","done","pend","bm","villages","backup","profile"].includes(n)||n.startsWith("cat:")){say("Write an area number.");return ""}
  if(S.villages.includes(n)){say("This area is already added.");return ""}
  S.villages.push(n);store();vill();say("Field Area "+n+" added.");return n}
 function villagePanel(){
@@ -903,7 +927,7 @@ function toLuc(t){toId=t.id;toName.textContent=(t.name||"-")+(t.cid?" · ID "+t.
  toAreaL.hidden=!S.villages.length;toNewL.hidden=!!S.villages.length;toDlg.showModal()}
 const toCard=card;card=function(t){const c=toCard(t);if(t.type==="Today Disbursement"){const m=el("div",null,"move one");m.append(btn("📋 Send to LUC",()=>toLuc(t)));c.querySelector(".acts").before(m)}return c};
 // Feedback / suggestion button on the home screen (opens the Google Form)
-const fb=el("a");fb.id="fb";fb.append(el("span","Feedback"),el("b","💡"));fb.href="https://docs.google.com/forms/d/e/1FAIpQLSeZwoBtHDGjpJZXDIuNzX2k_FPe_OEcGyZK8jQ08ZRteijp6A/viewform";fb.target="_blank";fb.rel="noopener";fb.title="Feedback / Suggestion";fb.setAttribute("aria-label","Feedback or suggestion");
+const fb=el("a");fb.id="fb";fb.append(el("span","Feedback"),el("b","💡"));fb.href="https://docs.google.com/forms/d/e/1FAIpQLSeZwoBtHDGjpJZXDIuNzX2k_FPe_OEcGyZK8jQ08ZRteijp6A/viewform?usp=preview";fb.target="_blank";fb.rel="noopener";fb.title="Feedback / Suggestion";fb.setAttribute("aria-label","Feedback or suggestion");
 document.body.append(fb);
 const fbRender=render;render=function(){fbRender();fb.hidden=tab!=="today";document.body.classList.toggle("fbOn",tab==="today")};
 // Change the Field Area of a saved LUC / Animal Tag client

@@ -1,6 +1,6 @@
 // Opens from the internet; if that is slow or fails, opens the copy saved on the phone.
-const CACHE = "smart-field-v2";
-const FILES = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
+const CACHE = "smart-field-v3";
+const FILES = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png"];
 const WAIT = 3000; // milliseconds to wait for the internet
 
 self.addEventListener("install", e => {
