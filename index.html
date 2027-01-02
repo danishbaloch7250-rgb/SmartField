@@ -261,6 +261,23 @@ main{padding-top:6px}#view>h2:first-child{margin:6px 0 6px}
 /* percentage sits in the middle */
 .hero.tap .hboxes{display:contents}.hero.tap .hbox.wait{order:1;border:0}.hero.tap .ring{order:2}.hero.tap .hbox.fin{order:3}
 #view>.hero.tap+.wide{margin-top:0;padding:10px}
+html[data-color]{--acc:var(--h2)}
+html[data-color] button.primary,html[data-color] #addBox>summary{color:var(--on)}
+html[data-color] .trio .tile:not(.danger){color:var(--txl)}
+@media (prefers-color-scheme:dark){html[data-color] .trio .tile:not(.danger){color:var(--txd)}}
+html[data-light] .top,html[data-light] .top :not(.avatar):not(img){color:#000!important}
+html[data-color] .top{background:linear-gradient(135deg,var(--h1),var(--h2))}
+html[data-color] .stats .stat{border-bottom-color:var(--h2)}
+html[data-color] #lucBtn{color:var(--h1)}
+html[data-color] #viewDlg>div:first-child{background:var(--h1)}
+#themeBtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:10px 0 0;padding:14px;border-radius:18px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:800;box-shadow:var(--sh)}
+#themeBtn i{width:24px;height:24px;border-radius:50%;background:conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red)}
+#themeDlg{width:min(340px,calc(100% - 32px));padding:16px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+#svBox{position:relative;height:230px;margin:12px 0;border-radius:12px;touch-action:none;cursor:crosshair}
+#svDot{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 5px #000a;pointer-events:none}
+#hue{-webkit-appearance:none;appearance:none;width:100%;height:26px;border-radius:99px;margin:0 0 14px;padding:0;border:0;background:linear-gradient(90deg,red,#ff0,#0f0,#0ff,#00f,#f0f,red)}
+#hue::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:#fff;border:3px solid #334155}
+#themeDlg .row{display:flex;gap:8px}#themeDlg .row button{flex:1}
 </style>
 </head>
 <body>
@@ -428,7 +445,8 @@ function render(){
  if(tab==="villages")return v.append(villagePanel());
  if(tab==="backup")return v.append(el("h2","💾 Backup & Restore"),backupPanel());
  if(tab.startsWith("cat:")){
-  const k=tab.slice(4),open=S.tasks.filter(t=>k==="LUC"?dated(t.type):t.type===k&&(k==="Animal Tags"||!t.done)).sort(dated(k)?(a,b)=>!!a.done-!!b.done||(a.start||a.date).localeCompare(b.start||b.date):k==="BM Screening"?(a,b)=>a.village.localeCompare(b.village,undefined,{numeric:true})||a.date.localeCompare(b.date):(a,b)=>a.date.localeCompare(b.date));
+  const k=tab.slice(4),open=S.tasks.filter(t=>k==="LUC"?dated(t.type):t.type===k&&(k==="Animal Tags"||stays(k)||!t.done)).sort(dated(k)?(a,b)=>!!a.done-!!b.done||(a.start||a.date).localeCompare(b.start||b.date):k==="BM Screening"?(a,b)=>a.village.localeCompare(b.village,undefined,{numeric:true})||a.date.localeCompare(b.date):(a,b)=>a.date.localeCompare(b.date));
+  if(stays(k))open.sort((a,b)=>!!a.done-!!b.done);
   v.append(el("h2",LOOK[k][0]+" "+k+" ("+open.filter(t=>!t.done).length+")"));
   if(!open.length)return v.append(el("div","No pending "+k+".","card mut"));
   return v.append(...open.map(card));
@@ -477,7 +495,7 @@ function render(){
  if(tab==="today"){
   return;
  }
- const due=list.filter(t=>dated(t.type)||!t.done&&t.date<=iso()).sort((a,b)=>!!a.done-!!b.done);
+ const due=list.filter(t=>dated(t.type)||stays(t.type)||!t.done&&t.date<=iso()).sort((a,b)=>!!a.done-!!b.done);
  if(!due.length){const e=el("div",null,"card empty","");e.textContent="🎉";e.append(el("div","No pending field activities for today.","mut"));v.append(e)}
  [...TYPES,"Other"].forEach(k=>section(v,k,due.filter(t=>t.type===k)));
 }
@@ -773,6 +791,7 @@ document.body.append(printDlg,printArea);
 let heldTab=tab;const printRender=render;render=function(){if(tab!==heldTab){heldTab=tab;$("view").style.minHeight=""}printRender();if(tab!=="today")return;const h=$("view").querySelector(".hero");
  if(h)h.after(btn("🖨️ Print Field Activity",()=>{printDate.value=iso();printFrom.value=S.tasks.filter(t=>!t.done).map(t=>t.date).concat(iso()).sort()[0];printMsg.textContent="";printDlg.tabIndex=-1;printDlg.showModal();printDlg.focus()},"primary wide"))};
 // LUC: disbursement date, address and its own PDF
+function stays(k){return k==="Formations"||k==="Over Due"}
 function dated(k){return k==="LUC"||k==="Animal Tags"}
 const plus=(d,n)=>new Date(Date.parse(d)+n*864e5).toISOString().slice(0,10);
 const overdue=t=>iso()>plus(t.start||t.date,t.type==="LUC"?59:14);
@@ -937,6 +956,32 @@ function changeArea(t){const d=$("areaPick");
 const areaCard=card;card=function(t){const c=areaCard(t);if(dated(t.type)){const a=c.querySelector(".acts");[...a.children].find(b=>b.textContent.includes("Tomorrow"))?.remove();a.lastElementChild.before(btn("🏘️ Change Area",()=>changeArea(t)))}return c};
 // the same option on the edit screen
 const areaLine=areas;areas=function(){areaLine();if(editing&&!$("chosen").hidden)$("chosen").append(btn("🔄 Change Field Area",()=>askArea(),"wide"))};
+// Theme colour: thDrag inside the box to thPick; each phone keeps its own choice
+const themeDlg=document.createElement("dialog");themeDlg.id="themeDlg";
+const svBox=el("div"),svDot=el("div"),thHue=document.createElement("input");svBox.id="svBox";svDot.id="svDot";thHue.id="hue";thHue.type="range";thHue.min=0;thHue.max=359;thHue.setAttribute("aria-label","Color");svBox.append(svDot);
+let thPick={h:224,s:.78,v:.54},thCustom=false;
+const thHsv=(h,s,v)=>[5,3,1].map(n=>{const k=(n+h/60)%6;return Math.round(255*v*(1-s*Math.max(0,Math.min(k,4-k,1))))});
+const thHex=c=>"#"+c.map(x=>Math.round(x).toString(16).padStart(2,"0")).join("");
+const thLight=c=>c.reduce((a,x,i)=>{x/=255;return a+[.2126,.7152,.0722][i]*(x<=.04045?x/12.92:((x+.055)/1.055)**2.4)},0);
+function thPaint(){const r=document.documentElement;let c=thHsv(thPick.h,thPick.s,thPick.v);
+ const dark=thLight(c)>.18; // black text on light colors, exact color everywhere
+ svBox.style.background="linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl("+thPick.h+",100%,50%))";
+ svDot.style.left=thPick.s*100+"%";svDot.style.top=(1-pick.v)*100+"%";svDot.style.background=thHex(c);thHue.value=thPick.h;
+ if(thCustom){r.setAttribute("data-color","custom");r.style.setProperty("--h1",thHex(c));r.style.setProperty("--h2",thHex(c));r.style.setProperty("--on",dark?"#000":"#fff");r.toggleAttribute("data-light",dark)
+  let tl=c,td=c;while(thLight(tl)>.18)tl=tl.map(x=>x*.95);while(thLight(td)<.22)td=td.map(x=>x+(255-x)*.08); // same shade, readable on the card
+  r.style.setProperty("--txl",thHex(tl));r.style.setProperty("--txd",thHex(td))}else{r.removeAttribute("data-color");r.removeAttribute("data-light");r.style.removeProperty("--on")}
+ document.querySelector('meta[name="theme-color"]')?.setAttribute("content",thCustom?thHex(c):"#1e3a8a")}
+const saveColor=()=>{try{thCustom?localStorage.setItem("sfp-theme",JSON.stringify(thPick)):localStorage.removeItem("sfp-theme")}catch(e){}};
+function thDrag(e){const b=svBox.getBoundingClientRect(),f=x=>Math.max(0,Math.min(1,x));thPick.s=f((e.clientX-b.left)/b.width);thPick.v=1-f((e.clientY-b.top)/b.height);thCustom=true;thPaint();saveColor()}
+svBox.onpointerdown=e=>{svBox.setPointerCapture(e.pointerId);thDrag(e)};
+svBox.onpointermove=e=>{if(svBox.hasPointerCapture(e.pointerId))thDrag(e)};
+thHue.oninput=()=>{thPick.h=+thHue.value;thCustom=true;thPaint();saveColor()};
+{const row=el("div",null,"row");row.append(btn("Reset (Blue)",()=>{thPick={h:224,s:.78,v:.54};thCustom=false;thPaint();saveColor()}),btn("Done",()=>themeDlg.close(),"primary"));
+ themeDlg.append(el("b","🎨 Theme Color"),svBox,thHue,row);document.body.append(themeDlg)}
+try{const d=JSON.parse(localStorage.getItem("sfp-theme"));if(d&&[d.h,d.s,d.v].every(Number.isFinite)){thPick=d;thCustom=true}}catch(e){}
+thPaint();
+const themeBtn=btn("",()=>themeDlg.showModal());themeBtn.id="themeBtn";themeBtn.append(el("i"),"Theme Color");
+const thRender=render;render=function(){thRender();if(tab==="today"){const t=$("view").querySelector(".trio");if(t)t.after(themeBtn)}};
 connect();
 window.claude?.hot?.snapshot(()=>({tab,editing,f:F.map(i=>$(i).value)}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
